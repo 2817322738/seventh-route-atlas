@@ -1,0 +1,7 @@
+# 第七商路 · 图鉴
+
+[浏览图鉴](https://2817322738.github.io/seventh-route-atlas/) · [内港怪物](https://2817322738.github.io/seventh-route-atlas/#monsters) · [制卡工坊](https://2817322738.github.io/seventh-route-atlas/workshop.html)
+
+收录 292 张带插画的样牌与 36 名内港怪物。每名怪物有三套独立卡组。卡牌的试案和调平稿以图鉴内标注为准。
+
+工坊的个人编辑保存在当前浏览器中。请使用导出功能备份自己的工程。
