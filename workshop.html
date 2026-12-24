@@ -922,7 +922,7 @@ function selectPage(){
   filterCards(series.find(s=>s.id===id)?.collection||({'触发器':'triggers','原料':'materials','组件':'parts','遗物':'relics'})[sample(i).kind]||'all')
   if(selected!==i)sampleButton(i).click()
   if(location.hash.startsWith('#tree=')&&card.kind==='触发器'){
-   if(!card.assembly&&!card.slots.some(s=>s.name)&&!drafts.has(i))trialAssembly(true)
+   if(!card.assembly&&!card.slots.some(s=>s.name)&&card.name===sample(i).name)trialAssembly(true)
    else{battleOn=false;mode='open';paint()}
   }
   sampleButton(i).scrollIntoView({block:'nearest',inline:'nearest'})
