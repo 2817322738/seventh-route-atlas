@@ -259,7 +259,6 @@ const effectTypes={
  '减速':['#575ed4','#b3bcff','#372980','M9 5H55V14H50Q50 24 39 32Q50 40 50 50H55V59H9V50H14Q14 41 25 32Q14 23 14 14H9Z','M21 14H43L32 28ZM21 49L32 38L43 49Z','秒'],
  '加速':['#16b9bd','#7affeb','#00636a','M3 9H19L35 32L19 55H3L19 32ZM28 9H44L61 32L44 55H28L45 32Z','','秒'],
  '充能':['#e7a40c','#ffff70','#aa5512','M25 3H53L37 24H55L13 62L24 38H8Z','','秒'],
- '周期':['#177f98','#5de9e2','#134764','M22 2H42V9H36V13C67 17 63 61 32 61C1 61-3 17 28 13V9H22Z','M28 19H36V34L46 41L42 47L28 39Z','秒'],
  '弹药':['#a77948','#ffd787','#754019','M13 12L21 2L29 12V49H13ZM35 20L43 10L51 20V49H35ZM9 53H55V61H9Z','M14 18H28V24H14ZM36 26H50V32H36Z','发'],
  '装填':['#b96a24','#ffe083','#864119','M10 6H34L40 12V48H10ZM6 51H44V61H6Z','M13 14H37V21H13Z','发'],
  '暴击':['#dd365e','#ff9bb0','#9b1453','M32 1L40 21L57 8L47 28L63 35L43 40L42 59L31 45L14 60L18 40L1 34L20 27L11 9L27 20Z','M32 22L40 32L32 42L24 32Z','%'],
@@ -283,6 +282,7 @@ function autoMarks(c){
  const threshold=/(?:每累计|累计|每当|每|实际|至少|每次实际|额外|每通过再生实际|给自己|对自己|自身|己方每|本场每)$/
  collect('伤害',/(?:造成|打出|另打|额外打|后打|伤害为|直伤为|伤害[：:]?)\s*(\d+(?:\.\d+)?)\s*点?(?:直接伤害|直伤|伤害|(?=点))/g,threshold)
  collect('伤害',/(?:造成|另打|额外打|后打)\s*(\d+(?:\.\d+)?)\s*点/g,threshold)
+ if(c.kind==='组件')collect('伤害',/额外造成\s*(\d+(?:\.\d+)?)\s*点(?:直接伤害|伤害|直伤)/g,null,'+')
  collect('灼烧',/(?:施加|点燃|灼烧[：:]?)\s*(\d+(?:\.\d+)?)\s*层(?:灼烧|火)/g,/(?:给自己|对自己|自身|至少|每|每累计|累计|额外|原有|施加前|每次)$/)
  collect('剧毒',/(?:施加|剧毒[：:]?)\s*(\d+(?:\.\d+)?)\s*层剧毒/g,threshold)
  collect('护盾',/(?:获得|提供|回复|增加|得到|给予|护盾[:：]?)\s*(\d+(?:\.\d+)?)\s*点护盾/g,threshold)
@@ -298,15 +298,19 @@ function autoMarks(c){
  collect('伤害',/(?:直伤|伤害)\s*增加\s*(\d+)\s*点/g,null,'+')
  collect('霜痕',/(?:施加|留下|给予|附加)\s*(\d+)\s*道霜痕/g,threshold)
  for(const k of ['伤害','灼烧','护盾','治疗','再生','剧毒'])collect(k,new RegExp('(?:^|[，。\\n、 ])'+k+'[：: ]+\\s*(\\d+(?:\\.\\d+)?)','g'))
- if(c.kind==='触发器')collect('周期',/每\s*(\d+(?:\.\d+)?)\s*秒(?![时内]|后)/g)
  if(c.name==='过熟的桃子·回长')collect('治疗',/开战储存\s*(\d+)\s*点生命/g)
  if(c.name==='整匣火药'&&d.includes('补满弹匣'))out.push({type:'装填',value:'满'})
  if(c.name==='苦艾草'&&/移除自身至多/.test(d))collect('剧毒',/移除自身至多\s*(\d+)\s*层剧毒/g,null,'≤')
  return out.sort((a,b)=>a.pos-b.pos).slice(0,effectLimit)
 }
-const marksFor=c=>c.marks?.[c.grade]??autoMarks(c)
-const markText=m=>m.value+(['秒','%'].includes(effectTypes[m.type][5])?effectTypes[m.type][5]:'')
-const markName=m=>m.type+' '+m.value+(effectTypes[m.type][5]||'')
+function marksFor(c){
+ const equipped=c.slots&&typeof hasEquipment==='function'&&hasEquipment(c)
+ const custom=(equipped?c.assemblyMarks:c.marks)?.[c.grade]
+ if(custom)return custom.filter(m=>m.type!=='周期')
+ return equipped?assembledStats(c).all.slice(0,effectLimit):autoMarks(c)
+}
+const markText=m=>m.value+(['秒','%'].includes(effectTypes[m.type][5])?effectTypes[m.type][5]:'')+(m.when||'')
+const markName=m=>m.type+' '+m.value+(m.value==='满'?'':effectTypes[m.type][5]||'')+(m.when||'')
 function markBadge(m,i,w,h){
  const [base,hi,lo]=effectTypes[m.type],v=markText(m),z=fit(v,w-79,66)
  const plate=stop(0,0,w,h,18)
@@ -1226,287 +1230,19 @@ const opener=document.getElementById('openAtlas')
 const panel=embedded?document.createElement('div'):host
 if(embedded)host.append(panel)
 const root=panel.attachShadow({mode:'open'})
-root.innerHTML="\u003cstyle>:host{--gold:#ffcf52;--line:#335769;--mint:#8ce4d6;--muted:#a3c4ce;font:15px/1.55 \"Microsoft YaHei\",\"PingFang SC\",sans-serif;color:#fff3d4;text-align:left;color-scheme:dark}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nbutton,input,select,a{font:inherit;outline-offset:3px;color:inherit}\nbutton,a,select{cursor:pointer;text-decoration:none}\nbutton{padding:0;background:none;border:0}\nbutton:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--mint)}\n#page{height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% -18%,#105060 0%,#072b3c 54%,#031927 100%);scrollbar-color:#406376 #061c2b}\n.frame{width:min(94%,1440px);margin:auto}\n.bar{position:sticky;top:0;z-index:4;background:#061d2cf7;box-shadow:0 3px 18px #03152266;border-bottom:1px solid #396170}\n.top,.tools,h1,.summary,.pager,.toggle,#kinds,.search,.line,#grades,#links{display:flex;align-items:center}\n.top{gap:16px;padding:18px 0 12px}\nh1{font-size:25px;letter-spacing:.06em;gap:12px;line-height:1.3;margin:0}\nh1 b{color:var(--gold);font-weight:950;font-style:italic;text-shadow:0 2px #953f17}\nh1 span{border-left:1px solid #668585;margin-left:6px;padding-left:19px;font-size:20px;letter-spacing:.12em}\n.action,select,#grades button,#links button,.pager button{display:inline-block;white-space:nowrap;border:1px solid #537982;border-radius:7px;padding:7px 14px;font-size:14px;line-height:1.55;background:#092b3b;font-weight:600}\n.action{color:var(--gold);border-color:#aa8b4b;background:#302f25}\na:hover,select:hover,#links button:hover,.pager button:hover,#grades button:hover{border-color:var(--gold)}\n.search{margin-left:auto;width:clamp(240px,28%,400px);background:#041927;border:1px solid #395e71;border-radius:8px;color:var(--muted);padding:0 13px;gap:9px}\n.search input{width:100%;min-width:0;background:none;border:0;padding:7px 0;outline:0;color:white}\n.search input::placeholder{color:#9ebac5}\n.search:focus-within{border-color:var(--mint)}\n#kinds{gap:clamp(16px,3vw,46px);padding:0 1px}\n#kinds button{display:flex;align-items:center;gap:9px;font-weight:bold;font-size:17px;letter-spacing:.05em;padding:7px 4px 12px;border-bottom:3px solid transparent;color:#c4dce2}\n#kinds button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}\n#kinds button:hover{color:var(--gold)}\n#kinds small{font-size:13px;opacity:.82;font-variant-numeric:tabular-nums;letter-spacing:0}\n.tools{padding:18px 0 19px;gap:10px;flex-wrap:wrap}\n.toggle{background:#041b29;border:1px solid #3a6578;border-radius:8px;padding:3px}\n.toggle button{font-size:14px;font-weight:600;padding:4px 16px;border-radius:5px;color:#c0d6df}\n.toggle button[aria-pressed=true],#grades [aria-pressed=true]{background:var(--gold);color:#061c29;border-color:var(--gold)}\nselect{font-weight:500;padding:7px 12px;background:#062635}\n#result{margin-left:auto;font-size:14px;color:#d1e5e9}\n#clear{font-size:14px;color:var(--mint)}\n#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;padding-bottom:50px}\n.entry{display:flex;flex-direction:column;text-align:left;background:#062333;border:1px solid #2c5364;border-radius:11px;overflow:hidden;box-shadow:0 4px 10px #01132642;transition:transform .15s,border-color .15s}\n.entry:hover{transform:translateY(-3px);border-color:var(--gold)}\n.artwork{aspect-ratio:1;width:100%;background:#055567}\n#grid.faces .artwork{aspect-ratio:2/3;background:#041927}\n.artwork img,.artwork svg,#illustration>img,#illustration>svg{width:100%;height:100%;display:block;object-fit:contain}\n.copy{width:100%;padding:13px 15px 17px;flex:1;display:flex;flex-direction:column}\n.line{flex-wrap:wrap;gap:4px 6px;justify-content:space-between}\n.line strong{font-size:20px;line-height:1.4;letter-spacing:.025em}\n.line small{color:var(--type);font-size:13px;font-weight:bold}\n.meta,#meta{color:var(--mint);font-size:13px;margin-top:6px;line-height:1.55}\n.meta b{color:#ffd479;white-space:nowrap;font-size:13px;margin-right:9px}\n.copy p{line-height:1.68;color:#f3f5ec;margin:7px 0 0}\n#empty{text-align:center;padding:60px 0}\n#up{position:fixed;right:2%;bottom:22px;border-radius:100%;background:#ffcf52;color:#031827;box-shadow:0 2px 9px #02132090;width:43px;height:43px;font-size:24px}\ndialog{color:#fff2ce;border:1px solid #416677;border-radius:16px;background:#052233;padding:0;width:min(94vw,1090px);max-width:96vw;max-height:94dvh;margin:auto;overflow-y:auto;overscroll-behavior:contain}\ndialog::backdrop{background:#000f1ada}\n.spread{display:grid;grid-template-columns:1.08fr 1fr;align-items:center}\n#illustration{width:100%;aspect-ratio:1;max-height:91dvh}\n#illustration.face{aspect-ratio:2/3}\narticle{padding:26px 8%;min-width:0}\n.summary{justify-content:space-between;color:var(--mint);font-size:14px;letter-spacing:.08em}\n#close{font-size:28px;padding:0 5px;color:#c8e2e5;line-height:1.25}\n#close:hover{color:var(--gold)}\nh2{margin:3px 0 0;font-size:32px;letter-spacing:.04em}\n#meta{font-size:15px;margin:0}\n#grades,#links,.pager{gap:7px;flex-wrap:wrap}\n#grades{margin-top:16px}\n#grades button,#links button,.pager button,.pager a{font-size:14px;padding:6px 12px}\n#links button{padding:3px 9px;font-size:13px;color:#b0eee4;background:#103748;border-color:#2a626c}\n#rules{color:#fff9ed;font-size:18px;line-height:1.75;margin:12px 0 19px}\nh3{padding:13px 0 0;border-top:1px solid #335664;color:#ffd577;font-size:14px;margin:0 0 8px}\n#example p{font-size:16px;color:#d2e6e8;margin:0 0 15px;line-height:1.68}\n.pager{margin-top:20px}\n#edit{margin-left:auto}\n@media(max-width:1200px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}\n@media(max-width:930px){#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.copy{padding:12px}h1{font-size:21px}h1 span{font-size:17px;margin-left:0;padding-left:12px}#kinds{gap:18px}#kinds button{font-size:16px}.search{width:220px}.top{gap:10px}article{padding:18px 6%}}\n@media(max-width:740px){\n .top{flex-wrap:wrap;padding:11px 0 4px;gap:9px}h1{font-size:18px;gap:8px}h1 svg{width:27px;height:27px}h1 span{font-size:15px;letter-spacing:.06em;padding-left:8px}\n .search{width:100%;order:3}.search input{padding:6px 0;font-size:14px}\n .top a{margin-left:auto;font-size:13px;padding:5px 9px}\n #kinds{justify-content:space-between;gap:0}#kinds button{display:block;font-size:15px;letter-spacing:0;padding:8px 4px 6px}\n #kinds small{display:block;font-size:12px;line-height:1.3}\n .tools{gap:6px;padding:12px 0}.tools select,.toggle button{padding:5px 7px;font-size:13px}\n #result,#clear{font-size:12px}.toggle button{padding:3px 8px}\n #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.copy{padding:10px}.line strong{font-size:17px}.line small,.meta,.meta b{font-size:12px}.copy p{font-size:14px;margin-top:5px}\n .spread{display:block}#illustration,#illustration.face{height:33dvh;aspect-ratio:auto}\n h2{font-size:24px}article{padding:10px 16px 6px}#meta{font-size:13px}#rules{font-size:16px;margin:10px 0}#example p{font-size:14px;margin-bottom:10px}h3{padding-top:9px}\n #grades{margin-top:10px}#grades button,.pager button,.pager a{font-size:13px;padding:5px 9px}\n .pager{position:sticky;bottom:0;background:#052233;padding:9px 0;margin-top:9px}\n #close{position:absolute;right:10px;top:10px;background:#041624d9;border-radius:50%;width:34px}\n}\n@media(max-width:360px){.line small{font-size:11px}.line strong{font-size:16px}#result{display:none}.copy{padding:8px}.tools select{padding:5px 2px}}\n@media(prefers-reduced-motion:reduce){.entry{transition:none}}\n\n#kinds button[data-kind=trials]{margin-left:auto;color:#ffdd82}\n#kinds button[data-kind=trials]::before{content:'✦';font-size:14px}\n@media(max-width:740px){\n #kinds button[data-kind=trials]{margin-left:0}\n #kinds button[data-kind=trials]::before{display:none}\n}\n\n#kinds button[data-kind=evolution]{color:#82e4d6}\n#monsterTools{display:flex;align-items:center;gap:22px;margin-left:auto}\n#monsterTools button{color:var(--mint);font-weight:bold;font-size:14px;min-height:40px}\n#monsterTools button:hover{color:var(--gold)}\n#monsterPanel{position:relative}\n#page:has(#monsterPanel:not([hidden])){scroll-padding-top:122px}\n#kinds button{white-space:nowrap}\n@media(min-width:741px) and (max-width:1100px){\n #kinds{gap:clamp(8px,1.7vw,18px)}\n #kinds button{font-size:15px;gap:5px;padding-inline:2px}\n}\n@media(max-width:740px){\n #monsterTools{order:2;gap:12px}\n #monsterTools button{font-size:13px}\n #compareArt{display:none}\n #monsterTools:not([hidden])+#atelier{order:3;margin-left:2px}\n}\n@media(max-width:380px){\n #monsterTools:not([hidden])+#atelier{padding-inline:5px;font-size:12px}\n .top:has(#monsterTools:not([hidden])){gap:5px}\n .top:has(#monsterTools:not([hidden])) h1{font-size:16px;gap:5px}\n .top:has(#monsterTools:not([hidden])) h1 span{padding-left:5px;font-size:14px}\n}\n@media(max-width:340px){\n #kinds button{font-size:11.5px}\n .top:has(#monsterTools:not([hidden])) h1 svg{width:20px}\n #monsterTools button{font-size:12px}\n}\n#kinds button[data-kind=evolution][aria-pressed=true]{border-color:currentColor}\n#path{display:flex;align-items:center;gap:4px;justify-content:flex-start;margin:6px 0 12px}\n#path button{border-radius:8px;padding:4px 0 5px;min-width:0;flex:0 1 78px;font-size:14px;color:#a5eae8;line-height:1.4;white-space:nowrap}\n#path img{display:block;width:44px;height:44px;border:1px solid #3a7285;border-radius:8px;margin:0 auto 4px}\n#path span{color:#77a8b6;font-size:13px}\n#path button[aria-current]{color:var(--gold);cursor:default}\n#path button[aria-current] img{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}\n#path button:enabled:hover{background:#135064;color:#ffedc9}\n#unlock{color:#b5d6d8;font-size:15px;line-height:1.6;margin:6px 0 14px}\n@media(min-width:741px) and (max-width:950px),(max-width:390px){\n #path{gap:1px}#path button{font-size:12px}#path img{width:36px;height:36px}\n #path span{font-size:11px}#unlock{font-size:14px}\n}\n@media(max-width:740px){\n #kinds button{font-size:clamp(12px,3.5vw,15px);padding-inline:1px}\n}\n@media(max-width:330px){#path button{font-size:11px}}\n\n#path button[data-id=\"evo_reclaim\"],#path button[data-id=\"evo_facets\"]{flex-basis:114px}\n@media(max-width:420px){#path button[data-id=\"evo_reclaim\"],#path button[data-id=\"evo_facets\"]{font-size:12px;flex-basis:90px}}\n\n@media(min-width:931px){#grid.venom{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1250px;margin-inline:auto}}\n@media(min-width:741px) and (max-width:930px){#grid.venom{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\n@media(min-width:846px){#grid.sixCards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1050px;margin-inline:auto}}\n@media(min-width:650px) and (max-width:845px){#grid.sixCards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\n#path button:is([data-id=\"evo_icecrown\"],[data-id=\"evo_frostchime\"],[data-id=\"evo_voltreed\"],[data-id=\"evo_refluxlid\"]){flex-basis:112px}\n@media(max-width:440px){#path button[data-id=\"evo_frostchime\"]{flex-basis:128px}#path button[data-id=\"evo_icecrown\"]{font-size:12px}}\n\n#path button:is([data-id=\"evo_regrow\"],[data-id=\"evo_sprout\"],[data-id=\"evo_spend\"]){flex-basis:130px}\n\n#path button:is([data-id=\"relic_037\"],[data-id=\"evo_splittide\"],[data-id=\"evo_sharkprow\"],[data-id=\"evo_tinkit\"]){flex-basis:105px}\n@media(min-width:931px){\n #grid.bulwark{grid-template-columns:repeat(8,minmax(0,1fr))}\n #grid.bulwark .entry{grid-column:span 2}\n #grid.bulwark .entry:first-child{grid-column:2/span 2}\n #grid.bulwark .entry:nth-child(4){grid-column:1/span 2}\n}\n\n#path button[data-id=\"evo_permafrost\"]{flex-basis:136px}\n\n#path.many{flex-wrap:wrap;row-gap:8px;column-gap:4px}#path.many button{flex:0 0 auto;min-width:50px;max-width:100%;padding-inline:2px;white-space:normal}#path.many span{flex:none}#path.many button:not([aria-current]):hover{background:#115263}\n.noteFace{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;width:100%;height:100%;min-height:175px;text-align:center;color:#ffe6a5;padding:18px;box-sizing:border-box;background:radial-gradient(ellipse at 52% 4%,#215468,#092737 78%);box-shadow:inset 0 0 0 8px #0a2839,inset 0 0 0 9px #ba955b}\n.noteFace:before,.noteFace:after{content:\"✦\";display:block;color:#dcab63;font-size:21px}\n.noteFace span{font-size:12px;color:#a1d9da;letter-spacing:.05em}.noteFace b{font-size:clamp(20px,2.2vw,30px);letter-spacing:.09em}.noteFace p{display:none}\n#illustration .noteFace{max-width:370px;aspect-ratio:4/5;height:auto;padding:36px 26px;border-radius:14px}\n#illustration .noteFace p{display:block;font-size:16px;line-height:1.75;color:#dfedf0;margin:4px 0}\n@media(max-width:690px){#illustration .noteFace{aspect-ratio:auto;min-height:140px;padding:15px}#illustration .noteFace p{display:none}.artwork .noteFace{padding:12px;gap:6px;min-height:0}.artwork .noteFace span{font-size:10px}}\n\n/* 战斗衍生物单列，牌数和普通品质筛选保持原口径。 */\n#kinds button[data-kind=summons]{color:#93edcf}\n#kinds button[data-kind=summons][aria-pressed=true]{color:var(--gold)}\n#kinds{column-gap:clamp(10px,2.15vw,34px)}\n@media(max-width:1040px){#kinds{justify-content:space-between;column-gap:4px}#kinds button[data-kind=trials]{margin-left:0}}\n@media(max-width:840px){#kinds button{font-size:14px;gap:3px;padding-inline:1px}}\n@media(max-width:740px){#kinds button{font-size:clamp(12px,2.45vw,15px)}}\n@media(max-width:460px){\n #kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:0 2px;padding-bottom:3px}\n #kinds button{display:flex;justify-content:center;gap:3px;padding:5px 0 3px;font-size:13px;border-width:2px}\n #kinds button small{display:inline;font-size:10px}\n}\n@media(max-width:370px){#kinds button small{display:none}}\n#summonNote{font-size:15px;color:#bfdbdf}\n#grid.summonGrid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,1120px);margin:0 auto;padding-bottom:20px;gap:clamp(12px,2vw,28px)}\n#cardPanel:has(.summonGrid) .tools,#summonFlute{width:min(100%,1120px);margin-inline:auto}\n.summonArt{width:100%;aspect-ratio:1;background-image:var(--summon-art);background-repeat:no-repeat;background-size:var(--summon-width) 100%}\n.summonArt.nest{background-image:var(--summon-nest);background-size:cover}\n#illustration.companion{display:flex;align-items:center;justify-content:center;background:#042134}\n#illustration.companion .summonArt{max-width:91dvh}\n#grid .summonCard .artwork{aspect-ratio:1;position:relative}\n#grid.faces .summonCard .artwork{display:grid;align-items:center}\n.summonCard{border-color:#326175;background:linear-gradient(155deg,#103747,#072333 78%);position:relative}\n.summonCard .copy{padding:17px 20px 15px}\n.summonCard .line strong{font-size:23px}\n.summonCard .line small{font-size:14px}\n.summonCard .meta{font-size:14px;display:flex;flex-direction:column;gap:4px}\n.summonCard .meta b{font-size:14px;color:var(--type)}\n.summonCard .meta b:before{content:\"来源\";color:#9ebdc5;margin-right:10px;font-weight:400}\n.summonCard .copy p{margin-bottom:15px}\n.summonCard .duration{margin-top:auto;padding-top:11px;border-top:1px solid #2e5363;color:#9ec0c9;font-size:14px}\n.summonCard .duration:after{content:\"看详情  →\";float:right;color:var(--mint)}\n.summonCard:hover{border-color:var(--type)}\n#summonFlute{display:flex;align-items:baseline;gap:14px;color:#c4dee4;padding:4px 0 35px}\n#summonFlute strong{white-space:nowrap;color:var(--gold)}\n#summonActions{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}\n#summonActions button,#summonPreview{font-size:14px;padding:6px 13px;border-radius:7px;border:1px solid #50798a;background:#063142;color:#e6fcff}\n#summonActions button[aria-pressed=true]{color:#072336;background:#8ce4d6;border-color:#8ce4d6;font-weight:bold}\n#summonActions #playCompanion,#summonPreview{color:#ffe391;background:#312d20;border:1px solid #a07b39}\n#summonActions button:hover,#summonPreview:hover{border-color:var(--gold);color:var(--gold);background:#133443}\n#detail:has(.companion) #grades:not([hidden]):before{content:\"来源品质\";font-size:14px;color:#b3cfd6;margin-right:3px}\n@media(max-width:900px){.summonCard .copy{padding:12px}.summonCard .line strong{font-size:19px}}\n@media(max-width:740px){\n #illustration.companion .summonArt{max-width:33dvh}\n #summonNote{font-size:13px;flex:1}\n #grid.summonGrid{grid-template-columns:1fr}\n #grid.summonGrid .entry{display:grid;grid-template-columns:min(32vw,175px) 1fr;align-items:center}\n .summonCard .copy{padding:12px}\n .summonCard .copy p,.summonCard .meta,.summonCard .meta b,.summonCard .duration,.summonCard .line small{font-size:13px}\n .summonCard .copy p{margin:5px 0 7px}\n .summonCard .meta{gap:1px;margin-top:3px}\n .summonCard .duration{padding-top:6px}\n #summonFlute{font-size:14px}\n}\n@media(max-width:440px){.summonCard .duration:after{content:\"→\"}#summonActions button{padding-inline:10px}#summonNote{flex-basis:100%}}\n#summonDemo{width:min(92vw,1050px,calc((100dvh - 234px)*2));min-width:min(92vw,550px);background:#062231;border-color:#47808a}\n.demoTop,.actors,.demoControls{display:flex;align-items:center;gap:10px;padding:12px 20px}\n.demoTop{justify-content:space-between;padding-bottom:0}\n.demoTop h2{font-size:22px;color:var(--gold)}\n#demoClose{font-size:28px;color:#c5e5ec;line-height:1;padding:5px}\n.actors button,.demoControls button{color:#e3f8f6;font-weight:bold;background:#0d384b;padding:6px 16px;border:1px solid #346078;border-radius:6px}\n.actors button[aria-pressed=true],#demoPause{background:#ffd053;color:#082336;border-color:#ffde86}\n#summonDemo button:hover{border-color:#ffdc91}\n#nestSize{margin-left:auto;color:#a6c4c7}\n#nestSize select{padding:4px 8px}\n#summonStage{width:100%;display:block;background:#031922}\n#demoCaption{padding:12px 20px 0;min-height:39px;color:#fff5dd;font-size:16px}\n#demoProgress{flex:1;min-width:36px;accent-color:#ffcd55;cursor:pointer}\n#demoSpeed{min-width:66px}\n@media(max-width:640px){\n .demoTop,.actors,.demoControls{gap:6px;padding:9px 10px}\n .actors{flex-wrap:wrap}\n .demoTop h2{font-size:18px}\n .actors button,.demoControls button,#nestSize select{font-size:13px;padding:5px 9px}\n #nestSize{font-size:0}#demoSpeed{min-width:46px}\n #demoCaption{font-size:14px;min-height:60px;padding:10px 12px 0}\n}\n\u003c/style>\n\u003cdiv id=\"page\">\n\u003cdiv class=\"bar\">\u003cdiv class=\"frame\">\n\u003cdiv class=\"top\">\n\u003ch1>\u003csvg viewBox=\"0 0 40 40\" width=\"37\" height=\"37\" aria-hidden=\"true\">\u003ccircle cx=\"20\" cy=\"20\" r=\"15\" fill=\"none\" stroke=\"#ffc938\" stroke-width=\"2\"/>\u003cpath d=\"M20 0L24 15L39 20L24 24L20 40L16 24L1 20L16 16Z\" fill=\"#ffcd36\"/>\u003cpath d=\"M30 9L23 23L9 31L17 16Z\" fill=\"#fff9de\"/>\u003ccircle cx=\"20\" cy=\"20\" r=\"3\" fill=\"#102339\"/>\u003c/svg>\u003cb>第七商路\u003c/b>\u003cspan>卡牌图鉴\u003c/span>\u003c/h1>\n\u003clabel class=\"search\">\u003csvg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">\u003ccircle cx=\"10.5\" cy=\"10.5\" r=\"7.5\"/>\u003cpath d=\"M16 16l6 6\"/>\u003c/svg>\u003cinput id=\"query\" type=\"search\" aria-label=\"搜索卡名、效果或搭配\" placeholder=\"搜索卡名、效果或搭配\">\u003c/label>\n\u003cdiv id=\"monsterTools\" hidden>\n \u003cbutton id=\"compareArt\">画稿对照\u003c/button>\u003cbutton id=\"monsterInfo\">图鉴说明\u003c/button>\n\u003c/div>\n\u003ca class=\"action\" id=\"atelier\" href=\"workshop.html\">制卡工坊 ↗\u003c/a>\n\u003c/div>\n\u003cnav id=\"kinds\" aria-label=\"图鉴分类\">\u003c/nav>\n\u003c/div>\u003c/div>\n\u003cdiv id=\"monsterPanel\" hidden>\u003c/div>\n\u003cdiv class=\"frame\" id=\"cardPanel\">\n\u003cdiv class=\"tools\">\n\u003cspan id=\"summonNote\" hidden>跟随英雄，不占战场格。战斗结束后离开。\u003c/span>\n\u003cbutton id=\"summonPreview\" hidden>▶ 战斗演示\u003c/button>\n\u003cdiv class=\"toggle\">\u003cbutton id=\"art\" aria-pressed=\"true\">原画\u003c/button>\u003cbutton id=\"face\" aria-pressed=\"false\">卡面\u003c/button>\u003c/div>\n\u003cselect id=\"group\" aria-label=\"组别\">\u003c/select>\n\u003cselect id=\"level\" aria-label=\"品质\">\u003c/select>\n\u003cspan id=\"result\" role=\"status\">\u003c/span>\u003cbutton id=\"clear\" hidden>重置筛选\u003c/button>\n\u003c/div>\n\u003cdiv id=\"grid\">\u003c/div>\u003cdiv id=\"empty\" hidden>\u003cp>当前筛选下没有匹配的卡牌\u003c/p>\u003cbutton class=\"action\" id=\"expand\">查看全部卡牌\u003c/button>\u003c/div>\n\u003caside id=\"summonFlute\" hidden>\u003cstrong>唤兽笛\u003c/strong>\u003cspan>每只召唤物登场或离场时，为唤兽笛充能 1 秒。战后清空不计。\u003c/span>\u003c/aside>\n\u003c/div>\u003cbutton id=\"up\" aria-label=\"回到顶部\" hidden>↑\u003c/button>\n\u003c/div>\n\u003cdialog id=\"detail\" aria-labelledby=\"title\">\u003cdiv class=\"spread\">\n\u003cdiv id=\"illustration\">\u003c/div>\u003carticle>\n\u003cdiv class=\"summary\">\u003cspan id=\"origin\">\u003c/span>\u003cbutton id=\"close\" aria-label=\"关闭详情\">×\u003c/button>\u003c/div>\n\u003ch2 id=\"title\">\u003c/h2>\u003cdiv id=\"meta\">\u003c/div>\n\u003cdiv id=\"summonActions\" hidden>\u003cbutton id=\"showOne\">单只\u003c/button>\u003cbutton id=\"showNest\">一窝火蜥蜴\u003c/button>\u003cbutton id=\"playCompanion\">▶ 战斗演示\u003c/button>\u003c/div>\n\u003cdiv id=\"grades\" aria-label=\"查看品质\">\u003c/div>\u003cp id=\"rules\">\u003c/p>\n\u003cdiv id=\"evo\" hidden>\u003ch3>进化路线 · 试案\u003c/h3>\u003cdiv id=\"path\">\u003c/div>\u003cp id=\"unlock\">\u003c/p>\u003c/div>\n\u003cdiv id=\"example\">\u003ch3>\u003c/h3>\u003cp>\u003c/p>\u003c/div>\n\u003cdiv id=\"related\">\u003ch3>关联卡牌\u003c/h3>\u003cdiv id=\"links\">\u003c/div>\u003c/div>\n\u003cdiv class=\"pager\">\u003cbutton id=\"back\" hidden>\u003c/button>\u003cbutton id=\"prev\" aria-label=\"上一张\">← 上一张\u003c/button>\u003cbutton id=\"next\" aria-label=\"下一张\">下一张 →\u003c/button>\u003ca class=\"action\" id=\"edit\">工坊编辑\u003c/a>\u003c/div>\n\u003c/article>\u003c/div>\u003c/dialog>\n\u003cdialog id=\"summonDemo\" aria-labelledby=\"demoTitle\">\n  \u003cdiv class=\"demoTop\">\u003ch2 id=\"demoTitle\">衍生物出战\u003c/h2>\u003cbutton id=\"demoClose\" aria-label=\"关闭战斗演示\">×\u003c/button>\u003c/div>\n  \u003cdiv class=\"actors\" role=\"group\" aria-label=\"选择出战演示\">\n    \u003cbutton>火蜥蜴\u003c/button>\u003cbutton>小毒蛛\u003c/button>\u003cbutton>搬弹蜂\u003c/button>\n    \u003cselect id=\"sourceGrade\" aria-label=\"来源牌品质\">\u003c/select>\n    \u003clabel id=\"nestSize\">孵出后 \u003cselect aria-label=\"孵出后窝内数量\">\u003coption value=\"1\">1 只\u003c/option>\u003coption value=\"5\" selected>5 只\u003c/option>\u003coption value=\"20\">20 只\u003c/option>\u003c/select>\u003c/label>\n  \u003c/div>\n  \u003ccanvas id=\"summonStage\" width=\"1800\" height=\"900\" aria-label=\"莫莉和甲板炮手之间的战斗分镜\">\u003c/canvas>\n  \u003cdiv id=\"demoCaption\" role=\"status\">\u003c/div>\n  \u003cdiv class=\"demoControls\">\n    \u003cbutton id=\"demoPause\">暂停\u003c/button>\u003cbutton id=\"demoReplay\">重播\u003c/button>\n    \u003cinput type=\"range\" id=\"demoProgress\" aria-label=\"动画进度\" min=\"0\" max=\"6000\" step=\"10\" value=\"0\">\n    \u003cbutton id=\"demoSpeed\" aria-label=\"切换播放速度\">1×\u003c/button>\n  \u003c/div>\n\u003c/dialog>\n"
+root.innerHTML="\u003cstyle>:host{--gold:#ffcf52;--line:#335769;--mint:#8ce4d6;--muted:#a3c4ce;font:15px/1.55 \"Microsoft YaHei\",\"PingFang SC\",sans-serif;color:#fff3d4;text-align:left;color-scheme:dark}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nbutton,input,select,a{font:inherit;outline-offset:3px;color:inherit}\nbutton,a,select{cursor:pointer;text-decoration:none}\nbutton{padding:0;background:none;border:0}\nbutton:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--mint)}\n#page{height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% -18%,#105060 0%,#072b3c 54%,#031927 100%);scrollbar-color:#406376 #061c2b}\n.frame{width:min(94%,1440px);margin:auto}\n.bar{position:sticky;top:0;z-index:4;background:#061d2cf7;box-shadow:0 3px 18px #03152266;border-bottom:1px solid #396170}\n.top,.tools,h1,.summary,.pager,.toggle,#kinds,.search,.line,#grades,#links{display:flex;align-items:center}\n.top{gap:16px;padding:18px 0 12px}\nh1{font-size:25px;letter-spacing:.06em;gap:12px;line-height:1.3;margin:0}\nh1 b{color:var(--gold);font-weight:950;font-style:italic;text-shadow:0 2px #953f17}\nh1 span{border-left:1px solid #668585;margin-left:6px;padding-left:19px;font-size:20px;letter-spacing:.12em}\n.action,select,#grades button,#links button,.pager button{display:inline-block;white-space:nowrap;border:1px solid #537982;border-radius:7px;padding:7px 14px;font-size:14px;line-height:1.55;background:#092b3b;font-weight:600}\n.action{color:var(--gold);border-color:#aa8b4b;background:#302f25}\na:hover,select:hover,#links button:hover,.pager button:hover,#grades button:hover{border-color:var(--gold)}\n.search{margin-left:auto;width:clamp(240px,28%,400px);background:#041927;border:1px solid #395e71;border-radius:8px;color:var(--muted);padding:0 13px;gap:9px}\n.search input{width:100%;min-width:0;background:none;border:0;padding:7px 0;outline:0;color:white}\n.search input::placeholder{color:#9ebac5}\n.search:focus-within{border-color:var(--mint)}\n#kinds{gap:clamp(16px,3vw,46px);padding:0 1px}\n#kinds button{display:flex;align-items:center;gap:9px;font-weight:bold;font-size:17px;letter-spacing:.05em;padding:7px 4px 12px;border-bottom:3px solid transparent;color:#c4dce2}\n#kinds button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}\n#kinds button:hover{color:var(--gold)}\n#kinds small{font-size:13px;opacity:.82;font-variant-numeric:tabular-nums;letter-spacing:0}\n.tools{padding:18px 0 19px;gap:10px;flex-wrap:wrap}\n.toggle{background:#041b29;border:1px solid #3a6578;border-radius:8px;padding:3px}\n.toggle button{font-size:14px;font-weight:600;padding:4px 16px;border-radius:5px;color:#c0d6df}\n.toggle button[aria-pressed=true],#grades [aria-pressed=true]{background:var(--gold);color:#061c29;border-color:var(--gold)}\nselect{font-weight:500;padding:7px 12px;background:#062635}\n#result{margin-left:auto;font-size:14px;color:#d1e5e9}\n#clear{font-size:14px;color:var(--mint)}\n#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;padding-bottom:50px}\n.entry{display:flex;flex-direction:column;text-align:left;background:#062333;border:1px solid #2c5364;border-radius:11px;overflow:hidden;box-shadow:0 4px 10px #01132642;transition:transform .15s,border-color .15s}\n.entry:hover{transform:translateY(-3px);border-color:var(--gold)}\n.artwork{aspect-ratio:1;width:100%;background:#055567}\n#grid.faces .artwork{aspect-ratio:2/3;background:#041927}\n.artwork img,.artwork svg,#illustration>img,#illustration>svg{width:100%;height:100%;display:block;object-fit:contain}\n.copy{width:100%;padding:13px 15px 17px;flex:1;display:flex;flex-direction:column}\n.line{flex-wrap:wrap;gap:4px 6px;justify-content:space-between}\n.line strong{font-size:20px;line-height:1.4;letter-spacing:.025em}\n.line small{color:var(--type);font-size:13px;font-weight:bold}\n.meta,#meta{color:var(--mint);font-size:13px;margin-top:6px;line-height:1.55}\n.meta b{color:#ffd479;white-space:nowrap;font-size:13px;margin-right:9px}\n.copy p{line-height:1.68;color:#f3f5ec;margin:7px 0 0}\n#empty{text-align:center;padding:60px 0}\n#up{position:fixed;right:2%;bottom:22px;border-radius:100%;background:#ffcf52;color:#031827;box-shadow:0 2px 9px #02132090;width:43px;height:43px;font-size:24px}\ndialog{color:#fff2ce;border:1px solid #416677;border-radius:16px;background:#052233;padding:0;width:min(94vw,1090px);max-width:96vw;max-height:94dvh;margin:auto;overflow-y:auto;overscroll-behavior:contain}\ndialog::backdrop{background:#000f1ada}\n.spread{display:grid;grid-template-columns:1.08fr 1fr;align-items:center}\n#illustration{width:100%;aspect-ratio:1;max-height:91dvh}\n#illustration.face{aspect-ratio:2/3}\narticle{padding:26px 8%;min-width:0}\n.summary{justify-content:space-between;color:var(--mint);font-size:14px;letter-spacing:.08em}\n#close{font-size:28px;padding:0 5px;color:#c8e2e5;line-height:1.25}\n#close:hover{color:var(--gold)}\nh2{margin:3px 0 0;font-size:32px;letter-spacing:.04em}\n#meta{font-size:15px;margin:0}\n#grades,#links,.pager{gap:7px;flex-wrap:wrap}\n#grades{margin-top:16px}\n#grades button,#links button,.pager button,.pager a{font-size:14px;padding:6px 12px}\n#links button{padding:3px 9px;font-size:13px;color:#b0eee4;background:#103748;border-color:#2a626c}\n#rules{color:#fff9ed;font-size:18px;line-height:1.75;margin:12px 0 19px}\nh3{padding:13px 0 0;border-top:1px solid #335664;color:#ffd577;font-size:14px;margin:0 0 8px}\n#example p{font-size:16px;color:#d2e6e8;margin:0 0 15px;line-height:1.68}\n.pager{margin-top:20px}\n#edit{margin-left:auto}\n@media(max-width:1200px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}\n@media(max-width:930px){#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.copy{padding:12px}h1{font-size:21px}h1 span{font-size:17px;margin-left:0;padding-left:12px}#kinds{gap:18px}#kinds button{font-size:16px}.search{width:220px}.top{gap:10px}article{padding:18px 6%}}\n@media(max-width:740px){\n .top{flex-wrap:wrap;padding:11px 0 4px;gap:9px}h1{font-size:18px;gap:8px}h1 svg{width:27px;height:27px}h1 span{font-size:15px;letter-spacing:.06em;padding-left:8px}\n .search{width:100%;order:3}.search input{padding:6px 0;font-size:14px}\n .top a{margin-left:auto;font-size:13px;padding:5px 9px}\n #kinds{justify-content:space-between;gap:0}#kinds button{display:block;font-size:15px;letter-spacing:0;padding:8px 4px 6px}\n #kinds small{display:block;font-size:12px;line-height:1.3}\n .tools{gap:6px;padding:12px 0}.tools select,.toggle button{padding:5px 7px;font-size:13px}\n #result,#clear{font-size:12px}.toggle button{padding:3px 8px}\n #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.copy{padding:10px}.line strong{font-size:17px}.line small,.meta,.meta b{font-size:12px}.copy p{font-size:14px;margin-top:5px}\n .spread{display:block}#illustration,#illustration.face{height:33dvh;aspect-ratio:auto}\n h2{font-size:24px}article{padding:10px 16px 6px}#meta{font-size:13px}#rules{font-size:16px;margin:10px 0}#example p{font-size:14px;margin-bottom:10px}h3{padding-top:9px}\n #grades{margin-top:10px}#grades button,.pager button,.pager a{font-size:13px;padding:5px 9px}\n .pager{position:sticky;bottom:0;background:#052233;padding:9px 0;margin-top:9px}\n #close{position:absolute;right:10px;top:10px;background:#041624d9;border-radius:50%;width:34px}\n}\n@media(max-width:360px){.line small{font-size:11px}.line strong{font-size:16px}#result{display:none}.copy{padding:8px}.tools select{padding:5px 2px}}\n@media(prefers-reduced-motion:reduce){.entry{transition:none}}\n\n#kinds button[data-kind=trials]{margin-left:auto;color:#ffdd82}\n#kinds button[data-kind=trials]::before{content:'✦';font-size:14px}\n@media(max-width:740px){\n #kinds button[data-kind=trials]{margin-left:0}\n #kinds button[data-kind=trials]::before{display:none}\n}\n\n#kinds button[data-kind=evolution]{color:#82e4d6}\n#monsterTools{display:flex;align-items:center;gap:22px;margin-left:auto}\n#monsterTools button{color:var(--mint);font-weight:bold;font-size:14px;min-height:40px}\n#monsterTools button:hover{color:var(--gold)}\n#monsterPanel{position:relative}\n#page:has(#monsterPanel:not([hidden])){scroll-padding-top:122px}\n#kinds button{white-space:nowrap}\n@media(min-width:741px) and (max-width:1100px){\n #kinds{gap:clamp(8px,1.7vw,18px)}\n #kinds button{font-size:15px;gap:5px;padding-inline:2px}\n}\n@media(max-width:740px){\n #monsterTools{order:2;gap:12px}\n #monsterTools button{font-size:13px}\n #compareArt{display:none}\n #monsterTools:not([hidden])+#atelier{order:3;margin-left:2px}\n}\n@media(max-width:380px){\n #monsterTools:not([hidden])+#atelier{padding-inline:5px;font-size:12px}\n .top:has(#monsterTools:not([hidden])){gap:5px}\n .top:has(#monsterTools:not([hidden])) h1{font-size:16px;gap:5px}\n .top:has(#monsterTools:not([hidden])) h1 span{padding-left:5px;font-size:14px}\n}\n@media(max-width:340px){\n #kinds button{font-size:11.5px}\n .top:has(#monsterTools:not([hidden])) h1 svg{width:20px}\n #monsterTools button{font-size:12px}\n}\n#kinds button[data-kind=evolution][aria-pressed=true]{border-color:currentColor}\n#path{display:flex;align-items:center;gap:4px;justify-content:flex-start;margin:6px 0 12px}\n#path button{border-radius:8px;padding:4px 0 5px;min-width:0;flex:0 1 78px;font-size:14px;color:#a5eae8;line-height:1.4;white-space:nowrap}\n#path img{display:block;width:44px;height:44px;border:1px solid #3a7285;border-radius:8px;margin:0 auto 4px}\n#path span{color:#77a8b6;font-size:13px}\n#path button[aria-current]{color:var(--gold);cursor:default}\n#path button[aria-current] img{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}\n#path button:enabled:hover{background:#135064;color:#ffedc9}\n#unlock{color:#b5d6d8;font-size:15px;line-height:1.6;margin:6px 0 14px}\n@media(min-width:741px) and (max-width:950px),(max-width:390px){\n #path{gap:1px}#path button{font-size:12px}#path img{width:36px;height:36px}\n #path span{font-size:11px}#unlock{font-size:14px}\n}\n@media(max-width:740px){\n #kinds button{font-size:clamp(12px,3.5vw,15px);padding-inline:1px}\n}\n@media(max-width:330px){#path button{font-size:11px}}\n\n#path button[data-id=\"evo_reclaim\"],#path button[data-id=\"evo_facets\"]{flex-basis:114px}\n@media(max-width:420px){#path button[data-id=\"evo_reclaim\"],#path button[data-id=\"evo_facets\"]{font-size:12px;flex-basis:90px}}\n\n@media(min-width:931px){#grid.venom{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1250px;margin-inline:auto}}\n@media(min-width:741px) and (max-width:930px){#grid.venom{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\n@media(min-width:846px){#grid.sixCards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1050px;margin-inline:auto}}\n@media(min-width:650px) and (max-width:845px){#grid.sixCards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\n#path button:is([data-id=\"evo_icecrown\"],[data-id=\"evo_frostchime\"],[data-id=\"evo_voltreed\"],[data-id=\"evo_refluxlid\"]){flex-basis:112px}\n@media(max-width:440px){#path button[data-id=\"evo_frostchime\"]{flex-basis:128px}#path button[data-id=\"evo_icecrown\"]{font-size:12px}}\n\n#path button:is([data-id=\"evo_regrow\"],[data-id=\"evo_sprout\"],[data-id=\"evo_spend\"]){flex-basis:130px}\n\n#path button:is([data-id=\"relic_037\"],[data-id=\"evo_splittide\"],[data-id=\"evo_sharkprow\"],[data-id=\"evo_tinkit\"]){flex-basis:105px}\n@media(min-width:931px){\n #grid.bulwark{grid-template-columns:repeat(8,minmax(0,1fr))}\n #grid.bulwark .entry{grid-column:span 2}\n #grid.bulwark .entry:first-child{grid-column:2/span 2}\n #grid.bulwark .entry:nth-child(4){grid-column:1/span 2}\n}\n\n#path button[data-id=\"evo_permafrost\"]{flex-basis:136px}\n\n#path.many{flex-wrap:wrap;row-gap:8px;column-gap:4px}#path.many button{flex:0 0 auto;min-width:50px;max-width:100%;padding-inline:2px;white-space:normal}#path.many span{flex:none}#path.many button:not([aria-current]):hover{background:#115263}\n.noteFace{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;width:100%;height:100%;min-height:175px;text-align:center;color:#ffe6a5;padding:18px;box-sizing:border-box;background:radial-gradient(ellipse at 52% 4%,#215468,#092737 78%);box-shadow:inset 0 0 0 8px #0a2839,inset 0 0 0 9px #ba955b}\n.noteFace:before,.noteFace:after{content:\"✦\";display:block;color:#dcab63;font-size:21px}\n.noteFace span{font-size:12px;color:#a1d9da;letter-spacing:.05em}.noteFace b{font-size:clamp(20px,2.2vw,30px);letter-spacing:.09em}.noteFace p{display:none}\n#illustration .noteFace{max-width:370px;aspect-ratio:4/5;height:auto;padding:36px 26px;border-radius:14px}\n#illustration .noteFace p{display:block;font-size:16px;line-height:1.75;color:#dfedf0;margin:4px 0}\n@media(max-width:690px){#illustration .noteFace{aspect-ratio:auto;min-height:140px;padding:15px}#illustration .noteFace p{display:none}.artwork .noteFace{padding:12px;gap:6px;min-height:0}.artwork .noteFace span{font-size:10px}}\n\n/* 同一张原画的三个头像裁切位置，战场与图鉴共用。 */\n.summonMark{display:inline-block;background-image:var(--summon-art);background-repeat:no-repeat;border-radius:50%;box-shadow:0 0 0 2px #f6bd4b,0 0 0 4px #041729}\n.summonMark.summon_newt{background-size:470% 156.67%;background-position:11.73% 6.38%}\n.summonMark.summon_spider{background-size:520% 173.33%;background-position:48.57% 48.18%}\n.summonMark.summon_bee{background-size:520% 173.33%;background-position:86.35% 32.73%}\n\n/* 战斗衍生物单列，牌数和普通品质筛选保持原口径。 */\n#kinds button[data-kind=summons]{color:#93edcf}\n#kinds button[data-kind=summons][aria-pressed=true]{color:var(--gold)}\n#kinds{column-gap:clamp(10px,2.15vw,34px)}\n@media(max-width:1040px){#kinds{justify-content:space-between;column-gap:4px}#kinds button[data-kind=trials]{margin-left:0}}\n@media(max-width:840px){#kinds button{font-size:14px;gap:3px;padding-inline:1px}}\n@media(max-width:740px){#kinds button{font-size:clamp(12px,2.45vw,15px)}}\n@media(max-width:460px){\n #kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:0 2px;padding-bottom:3px}\n #kinds button{display:flex;justify-content:center;gap:3px;padding:5px 0 3px;font-size:13px;border-width:2px}\n #kinds button small{display:inline;font-size:10px}\n}\n@media(max-width:370px){#kinds button small{display:none}}\n#summonNote{font-size:15px;color:#bfdbdf}\n#grid.summonGrid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,1120px);margin:0 auto;padding-bottom:20px;gap:clamp(12px,2vw,28px)}\n#cardPanel:has(.summonGrid) .tools,#summonFlute{width:min(100%,1120px);margin-inline:auto}\n.summonArt{width:100%;aspect-ratio:1;background-image:var(--summon-art);background-repeat:no-repeat;background-size:var(--summon-width) 100%}\n.summonArt.nest{background-image:var(--summon-nest);background-size:cover}\n#illustration.companion{display:flex;align-items:center;justify-content:center;background:#042134}\n#illustration.companion .summonArt{max-width:91dvh}\n#grid .summonCard .artwork{aspect-ratio:1;position:relative}\n#grid.faces .summonCard .artwork{display:grid;align-items:center}\n.summonCard{border-color:#326175;background:linear-gradient(155deg,#103747,#072333 78%);position:relative}\n.summonCard .copy{padding:17px 20px 15px}\n.summonCard .line strong{font-size:23px}\n.summonCard .line small{font-size:14px}\n.summonCard .meta{font-size:14px;display:flex;flex-direction:column;gap:4px}\n.summonCard .meta b{font-size:14px;color:var(--type)}\n.summonCard .meta b:before{content:\"来源\";color:#9ebdc5;margin-right:10px;font-weight:400}\n.summonCard .copy p{margin-bottom:15px}\n.summonCard .duration{margin-top:auto;padding-top:11px;border-top:1px solid #2e5363;color:#9ec0c9;font-size:14px}\n.summonCard .duration:after{content:\"看详情  →\";float:right;color:var(--mint)}\n.summonCard:hover{border-color:var(--type)}\n#summonFlute{display:flex;align-items:baseline;gap:14px;color:#c4dee4;padding:4px 0 35px}\n#summonFlute strong{white-space:nowrap;color:var(--gold)}\n#summonActions{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}\n#summonActions button{font-size:14px;padding:6px 13px;border-radius:7px;border:1px solid #50798a;background:#063142;color:#e6fcff}\n#summonActions button[aria-pressed=true]{color:#072336;background:#8ce4d6;border-color:#8ce4d6;font-weight:bold}\n#summonActions button:hover{border-color:var(--gold);color:var(--gold);background:#133443}\n#title .summonMark{width:40px;height:40px;margin:0 13px 0 4px;vertical-align:middle}\n#detail:has(.companion) #grades:not([hidden]):before{content:\"来源品质\";font-size:14px;color:#b3cfd6;margin-right:3px}\n@media(max-width:900px){.summonCard .copy{padding:12px}.summonCard .line strong{font-size:19px}}\n@media(max-width:740px){\n #illustration.companion .summonArt{max-width:33dvh}\n #summonNote{font-size:13px;flex:1}\n #grid.summonGrid{grid-template-columns:1fr}\n #grid.summonGrid .entry{display:grid;grid-template-columns:min(32vw,175px) 1fr;align-items:center}\n .summonCard .copy{padding:12px}\n .summonCard .copy p,.summonCard .meta,.summonCard .meta b,.summonCard .duration,.summonCard .line small{font-size:13px}\n .summonCard .copy p{margin:5px 0 7px}\n .summonCard .meta{gap:1px;margin-top:3px}\n .summonCard .duration{padding-top:6px}\n #summonFlute{font-size:14px}\n}\n@media(max-width:440px){.summonCard .duration:after{content:\"→\"}#summonActions button{padding-inline:10px}#summonNote{flex-basis:100%}}\n\u003c/style>\n\u003cdiv id=\"page\">\n\u003cdiv class=\"bar\">\u003cdiv class=\"frame\">\n\u003cdiv class=\"top\">\n\u003ch1>\u003csvg viewBox=\"0 0 40 40\" width=\"37\" height=\"37\" aria-hidden=\"true\">\u003ccircle cx=\"20\" cy=\"20\" r=\"15\" fill=\"none\" stroke=\"#ffc938\" stroke-width=\"2\"/>\u003cpath d=\"M20 0L24 15L39 20L24 24L20 40L16 24L1 20L16 16Z\" fill=\"#ffcd36\"/>\u003cpath d=\"M30 9L23 23L9 31L17 16Z\" fill=\"#fff9de\"/>\u003ccircle cx=\"20\" cy=\"20\" r=\"3\" fill=\"#102339\"/>\u003c/svg>\u003cb>第七商路\u003c/b>\u003cspan>卡牌图鉴\u003c/span>\u003c/h1>\n\u003clabel class=\"search\">\u003csvg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">\u003ccircle cx=\"10.5\" cy=\"10.5\" r=\"7.5\"/>\u003cpath d=\"M16 16l6 6\"/>\u003c/svg>\u003cinput id=\"query\" type=\"search\" aria-label=\"搜索卡名、效果或搭配\" placeholder=\"搜索卡名、效果或搭配\">\u003c/label>\n\u003cdiv id=\"monsterTools\" hidden>\n \u003cbutton id=\"compareArt\">画稿对照\u003c/button>\u003cbutton id=\"monsterInfo\">图鉴说明\u003c/button>\n\u003c/div>\n\u003ca class=\"action\" id=\"atelier\" href=\"workshop.html\">制卡工坊 ↗\u003c/a>\n\u003c/div>\n\u003cnav id=\"kinds\" aria-label=\"图鉴分类\">\u003c/nav>\n\u003c/div>\u003c/div>\n\u003cdiv id=\"monsterPanel\" hidden>\u003c/div>\n\u003cdiv class=\"frame\" id=\"cardPanel\">\n\u003cdiv class=\"tools\">\n\u003cspan id=\"summonNote\" hidden>跟随英雄，不占战场格。战斗结束后离开。\u003c/span>\n\u003cdiv class=\"toggle\">\u003cbutton id=\"art\" aria-pressed=\"true\">原画\u003c/button>\u003cbutton id=\"face\" aria-pressed=\"false\">卡面\u003c/button>\u003c/div>\n\u003cselect id=\"group\" aria-label=\"组别\">\u003c/select>\n\u003cselect id=\"level\" aria-label=\"品质\">\u003c/select>\n\u003cspan id=\"result\" role=\"status\">\u003c/span>\u003cbutton id=\"clear\" hidden>重置筛选\u003c/button>\n\u003c/div>\n\u003cdiv id=\"grid\">\u003c/div>\u003cdiv id=\"empty\" hidden>\u003cp>当前筛选下没有匹配的卡牌\u003c/p>\u003cbutton class=\"action\" id=\"expand\">查看全部卡牌\u003c/button>\u003c/div>\n\u003caside id=\"summonFlute\" hidden>\u003cstrong>唤兽笛\u003c/strong>\u003cspan>每只召唤物登场或离场时，为唤兽笛充能 1 秒。战后清空不计。\u003c/span>\u003c/aside>\n\u003c/div>\u003cbutton id=\"up\" aria-label=\"回到顶部\" hidden>↑\u003c/button>\n\u003c/div>\n\u003cdialog id=\"detail\" aria-labelledby=\"title\">\u003cdiv class=\"spread\">\n\u003cdiv id=\"illustration\">\u003c/div>\u003carticle>\n\u003cdiv class=\"summary\">\u003cspan id=\"origin\">\u003c/span>\u003cbutton id=\"close\" aria-label=\"关闭详情\">×\u003c/button>\u003c/div>\n\u003ch2 id=\"title\">\u003c/h2>\u003cdiv id=\"meta\">\u003c/div>\n\u003cdiv id=\"summonActions\" hidden>\u003cbutton id=\"showOne\">单只\u003c/button>\u003cbutton id=\"showNest\">一窝火蜥蜴\u003c/button>\u003c/div>\n\u003cdiv id=\"grades\" aria-label=\"查看品质\">\u003c/div>\u003cp id=\"rules\">\u003c/p>\n\u003cdiv id=\"evo\" hidden>\u003ch3>进化路线 · 试案\u003c/h3>\u003cdiv id=\"path\">\u003c/div>\u003cp id=\"unlock\">\u003c/p>\u003c/div>\n\u003cdiv id=\"example\">\u003ch3>\u003c/h3>\u003cp>\u003c/p>\u003c/div>\n\u003cdiv id=\"related\">\u003ch3>关联卡牌\u003c/h3>\u003cdiv id=\"links\">\u003c/div>\u003c/div>\n\u003cdiv class=\"pager\">\u003cbutton id=\"back\" hidden>\u003c/button>\u003cbutton id=\"prev\" aria-label=\"上一张\">← 上一张\u003c/button>\u003cbutton id=\"next\" aria-label=\"下一张\">下一张 →\u003c/button>\u003ca class=\"action\" id=\"edit\">工坊编辑\u003c/a>\u003c/div>\n\u003c/article>\u003c/div>\u003c/dialog>\n"
 const el=id=>root.getElementById(id)
 const grid=el('grid'),page=el('page'),detail=el('detail'),search=el('query'),group=el('group'),level=el('level')
 const library=embedded?[...book.first.map((c,i)=>({...c,src:examples[i]})),...series]:series
 const references=(book.referenceCards||[]).filter(x=>!library.some(y=>x.name===y.name))
 const cards=[...library,...references]
-const companions={"entries":[{"id":"summon_newt","name":"火蜥蜴","source":"火蜥蜴蛋","role":"灼烧追击","accent":"#ffb065","stay":"留到战斗结束","meta":"遗物 · 火蜥蜴蛋","spawn":"己方每累计消耗 8 颗余烬，孵出 1 只。","summary":"每次结算灼烧伤害，所有火蜥蜴各咬敌人一口。火灭了也会留下。","grades":[2,3],"lines":[null,null,"敌人的灼烧每结算一次伤害，每只火蜥蜴各咬一口，造成 2 点直接伤害。火灭后仍然留场，重新点燃后继续追击。","敌人的灼烧每结算一次伤害，每只火蜥蜴各咬一口，造成 4 点直接伤害。火灭后仍然留场，重新点燃后继续追击。"],"example":"余烬夹与爆花玉米共花掉 22 颗余烬，孵出 2 只，下一只进度 6 / 8。熔蜡仁立刻结算一次灼烧时，它们也会咬两口，黄金共打 4 点，钻石共打 8 点。咬击本身不产生余烬。","links":["余烬夹","爆花玉米","熔蜡仁","烙铁夹"]},{"id":"summon_spider","name":"小毒蛛","source":"育蛛囊","role":"伏击施毒","accent":"#c0ee80","stay":"扑击后离场","meta":"剧毒原料 · 由黑寡妇的卵进化","spawn":"每次使用育蛛囊，孵出 1 只。","summary":"敌牌发动时，1 只小毒蛛扑上去施毒。那张牌正被减速时，毒量翻倍。","grades":[0,1,2,3],"lines":["敌牌发动时，1 只小毒蛛施加 2 层剧毒后离场。若该牌正被减速，改为 4 层。","敌牌发动时，1 只小毒蛛施加 3 层剧毒后离场。若该牌正被减速，改为 6 层。","敌牌发动时，1 只小毒蛛施加 4 层剧毒后离场。若该牌正被减速，改为 8 层。","敌牌发动时，1 只小毒蛛施加 6 层剧毒后离场。若该牌正被减速，改为 12 层。"],"example":"双腔毒瓶在第 3 秒和第 6 秒各孵 1 只。若敌人随后只发动一次，即使连打三段也只出动 1 只，另一只继续等候。瞌睡花可以为伏击提供减速。","links":["黑寡妇的卵","双腔毒瓶","瞌睡花","蛛丝"]},{"id":"summon_bee","name":"搬弹蜂","source":"黄铜蜂卵","role":"空匣补弹","accent":"#ffdb66","stay":"送弹后离场","meta":"装填原料 · 黄铜蜂卵","spawn":"使用黄铜蜂卵时放出，白银起。","summary":"每只携带 1 发弹药。有空弹匣时，先送给最左侧的空匣。没有空匣就等候。","grades":[1,2,3],"lines":[null,"每次使用黄铜蜂卵放出 1 只搬弹蜂。","每次使用黄铜蜂卵放出 2 只搬弹蜂。","每次使用黄铜蜂卵放出 3 只搬弹蜂。"],"delivery":"有空弹匣时，1 只蜂为最左侧的空匣装入 1 发后离场。其余蜂继续寻找空匣，无处送弹时留在场上。","example":"两把枪都打空时，前两只蜂各给一把枪装 1 发。若还有第 3 只，它会等到下一次有枪打空。实际装入的子弹还能触发铜皮护腕。","links":["备用弹仓","发条手枪","铜皮护腕","战争号角"]}],"sprite":"art/illustration-a0cf45ecc4.webp","nest":"art/illustration-508f17e7ab.webp","poses":"art/illustration-fd7c001c2a.webp","faces":"art/illustration-7824fab217.webp","table":"art/illustration-441bf84e12.webp"}
+const companions={"entries":[{"id":"summon_newt","name":"火蜥蜴","source":"火蜥蜴蛋","role":"灼烧追击","accent":"#ffb065","stay":"留到战斗结束","meta":"遗物 · 火蜥蜴蛋","spawn":"己方每累计消耗 8 颗余烬，孵出 1 只。","summary":"每次结算灼烧伤害，所有火蜥蜴各咬敌人一口。火灭了也会留下。","grades":[2,3],"lines":[null,null,"敌人的灼烧每结算一次伤害，每只火蜥蜴各咬一口，造成 2 点直接伤害。火灭后仍然留场，重新点燃后继续追击。","敌人的灼烧每结算一次伤害，每只火蜥蜴各咬一口，造成 4 点直接伤害。火灭后仍然留场，重新点燃后继续追击。"],"example":"余烬夹与爆花玉米共花掉 22 颗余烬，孵出 2 只，下一只进度 6 / 8。熔蜡仁立刻结算一次灼烧时，它们也会咬两口，黄金共打 4 点，钻石共打 8 点。咬击本身不产生余烬。","links":["余烬夹","爆花玉米","熔蜡仁","烙铁夹"]},{"id":"summon_spider","name":"小毒蛛","source":"育蛛囊","role":"伏击施毒","accent":"#c0ee80","stay":"扑击后离场","meta":"剧毒原料 · 由黑寡妇的卵进化","spawn":"每次使用育蛛囊，孵出 1 只。","summary":"敌牌发动时，1 只小毒蛛扑上去施毒。那张牌正被减速时，毒量翻倍。","grades":[0,1,2,3],"lines":["敌牌发动时，1 只小毒蛛施加 2 层剧毒后离场。若该牌正被减速，改为 4 层。","敌牌发动时，1 只小毒蛛施加 3 层剧毒后离场。若该牌正被减速，改为 6 层。","敌牌发动时，1 只小毒蛛施加 4 层剧毒后离场。若该牌正被减速，改为 8 层。","敌牌发动时，1 只小毒蛛施加 6 层剧毒后离场。若该牌正被减速，改为 12 层。"],"example":"双腔毒瓶在第 3 秒和第 6 秒各孵 1 只。若敌人随后只发动一次，即使连打三段也只出动 1 只，另一只继续等候。瞌睡花可以为伏击提供减速。","links":["黑寡妇的卵","双腔毒瓶","瞌睡花","蛛丝"]},{"id":"summon_bee","name":"搬弹蜂","source":"黄铜蜂卵","role":"空匣补弹","accent":"#ffdb66","stay":"送弹后离场","meta":"装填原料 · 黄铜蜂卵","spawn":"使用黄铜蜂卵时放出，白银起。","summary":"每只携带 1 发弹药。有空弹匣时，先送给最左侧的空匣。没有空匣就等候。","grades":[1,2,3],"lines":[null,"每次使用黄铜蜂卵放出 1 只搬弹蜂。","每次使用黄铜蜂卵放出 2 只搬弹蜂。","每次使用黄铜蜂卵放出 3 只搬弹蜂。"],"delivery":"有空弹匣时，1 只蜂为最左侧的空匣装入 1 发后离场。其余蜂继续寻找空匣，无处送弹时留在场上。","example":"两把枪都打空时，前两只蜂各给一把枪装 1 发。若还有第 3 只，它会等到下一次有枪打空。实际装入的子弹还能触发铜皮护腕。","links":["备用弹仓","发条手枪","铜皮护腕","战争号角"]}],"sprite":"art/illustration-a0cf45ecc4.webp","nest":"art/illustration-508f17e7ab.webp"}
 const summons=companions.entries.map((c,i)=>({...c,kind:'衍生物',summon:true,frame:i}))
 const index=new Map([...cards,...summons].map(c=>[c.id,c]))
 const keys={all:'全部',triggers:'触发器',materials:'原料',parts:'组件',relics:'遗物',trials:'试案',evolution:'进化',references:'工具与召唤',summons:'衍生物'}
 panel.style.setProperty('--summon-art','url("'+companions.sprite+'")')
 panel.style.setProperty('--summon-nest','url("'+companions.nest+'")')
 panel.style.setProperty('--summon-width',summons.length*100+'%')
-const companionDemo=(()=>{
- const modal=el('summonDemo'),cv=el('summonStage'),g=cv.getContext('2d')
- const scrub=el('demoProgress'),pause=el('demoPause'),amount=el('nestSize').querySelector('select')
- const tabs=Array.from(modal.querySelectorAll('.actors button')),caption=el('demoCaption')
- const grade=el('sourceGrade')
- const gold='#ffcf4b',ivory='#fff5d5',navy='#041626',mint='#8bead8',lime='#ccfa66'
- let which=0,t=0,raf=0,rate=1,last=0,playing=false,images,loaded=false
- const assets={}
- function preload(){
-  if(!images)images=Promise.all(['faces','poses','nest','table','gun','box','vial','chili'].map(k=>new Promise((resolve,reject)=>{
-   const img=assets[k]=new Image()
-   img.onload=resolve;img.onerror=()=>reject(new Error(k))
-   img.src=companions[k]||index.get(k).src
-  }))).then(()=>{loaded=true})
-  return images
- }
- const clamp=x=>Math.max(0,Math.min(1,x)),mix=(a,b,x)=>a+(b-a)*x
- const step=(a,b)=>clamp((t-a)/(b-a)), smooth=p=>p*p*(3-2*p)
- const rect=(x,y,w,h,r,fill,edge,sw=2)=>{
-  g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill()
-  if(edge){g.lineWidth=sw;g.strokeStyle=edge;g.stroke()}
- }
- function label(s,x,y,size=22,col=ivory,align='center'){
-  g.font='800 '+size+'px "Microsoft YaHei",sans-serif';g.textAlign=align;g.textBaseline='middle'
-  g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#041423ed';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)
- }
- function badge(s,x,y,w,col=gold){
-  rect(x-w/2,y-17,w,34,15,'#041827ed','#456577')
-  label(s,x,y,19,col)
- }
- function portrait(enemy,hp,shake=0){
-  const x=enemy?803:92,y=enemy?71:378,left=enemy?506:144
-  const im=assets.faces
-  rect(left,y-18,250,36,18,navy,'#dba448',3)
-  rect(left+5,y-13,240*Math.max(.02,hp/400),26,12,enemy?'#c4442e':'#139e87')
-  rect(left+9,y-11,232*hp/400,6,4,enemy?'#ff8769':'#66e3b5')
-  label(hp+' / 400',left+122,y,20)
-  label(enemy?'甲板炮手':'女巫莫莉',enemy?737:157,y-39,21,ivory,enemy?'right':'left')
-  g.save()
-  g.translate(x+shake,y)
-  rect(-58,-58,116,116,58,'#f4b842',navy,5)
-  g.beginPath();g.arc(0,0,49,0,Math.PI*2);g.clip()
-  g.drawImage(im,enemy?im.width/2:0,0,im.width/2,im.height,-50,-50,100,100)
-  g.restore()
- }
- function tile(key,x,y,txt,sub,ratio,color){
-  rect(x-55,y-55,110,110,18,'#041928',color,3)
-  g.save();g.beginPath();g.roundRect(x-49,y-49,98,98,14);g.clip()
-  g.drawImage(assets[key],x-49,y-49,98,98);g.restore()
-  label(txt,x,y-75,19,ivory)
-  rect(x-47,y+42,94,9,4,navy)
-  if(ratio>0)rect(x-46,y+43,92*ratio,7,3,color)
-  badge(sub,x,y+76,136,color)
- }
- function animal(pose,x,y,size,flip=false,rotation=0,alpha=1){
-  const im=assets.poses,w=im.width/3,h=im.height/3
-  g.save();g.translate(x,y);g.rotate(rotation);g.scale(flip?-1:1,1);g.globalAlpha=clamp(alpha)
-  g.drawImage(im,w*pose+1,h*which+1,w-2,h-2,-size/2,-size/2,size,size)
-  g.restore()
- }
- function burst(x,y,age,col,n=15,radius=86){
-  const u=age/.6
-  if(u<0||u>1)return
-  g.save();g.globalAlpha=(1-u)**1.4
-  for(let i=0;i<n;i++){
-   const a=i*2.39996,r=radius*(.6+.4*Math.cos(11*i))*(1-(1-u)**3)
-   g.save();g.translate(x+r*Math.cos(a),y+r*Math.sin(a)+30*u*u);g.rotate(a)
-   rect(-9,-2.4,19*(1-u)+1,4.8,2,i%3?col:ivory)
-   g.restore()
-  }
-  g.restore()
- }
- function arc(x0,y0,x1,y1,p,h){
-  return [mix(x0,x1,p),mix(y0,y1,p)-4*h*p*(1-p)]
- }
- function trail(start,end,p,h,col){
-  g.save();g.lineCap='round'
-  for(let i=0;i<10;i++){
-   const a=clamp(p-i*.024),b=clamp(a-.027)
-   g.lineWidth=9-i*.8;g.globalAlpha=.8-i*.077;g.strokeStyle=col
-   g.beginPath();g.moveTo(...arc(...start,...end,a,h));g.lineTo(...arc(...start,...end,b,h));g.stroke()
-  }
-  g.restore()
- }
- function egg(x,y){
-  const split=step(1,1.42)
-  for(let sign of [-1,1]){
-   g.save();g.globalAlpha=1-split**2;g.translate(x+sign*53*split+Math.sin(t*43)*step(.35,1)*3,y+55*split*split)
-   g.rotate(sign*split*1.4)
-   g.scale(sign,1)
-   const shell=new Path2D('M0 -45 C27 -45 55 36 0 37 L-4 20 6 9 -5 -6 6 -18 -3 -31Z')
-   g.fillStyle='#653f82';g.strokeStyle=navy;g.lineWidth=6;g.fill(shell);g.stroke(shell)
-   g.fillStyle='#fc6321';g.fill(new Path2D('M9 -14L21 -9L25 7L14 13 8 1Z'))
-   g.globalAlpha*=step(.45,.92)
-   g.strokeStyle=gold;g.lineWidth=4;g.stroke(new Path2D('M0 -45L-3 -31 6 -18 -5 -6 6 9 -4 20 0 37'))
-   g.restore()
-  }
- }
- function say(s){if(caption.textContent!==s)caption.textContent=s}
- function fire(){
-  const n=Number(amount.value),shown=Math.min(n,5),hatched=t>=1,hit=t>=3.25
-  const bite=+grade.value===3?4:2,damage=11+(hit?bite*n:0)
-  portrait(true,t<2.57?400:400-damage,hit?Math.sin(70*t)*6*(1-step(3.25,3.56)):0)
-  badge('火蜥蜴 × '+(hatched?n:n-1),194,427,150)
-  badge('孵化 '+(hatched?'0':'7')+' / 8',357,427,138,hatched?mint:gold)
-  tile('chili',687,312,'赤椒 · 余烬夹',hatched?'施加 11 层':'储存 1 颗',hatched?0:1,'#ff9956')
-  if(t>=1)badge(t<2.57?'灼烧 11 层':'灼烧 −11',405,65,147,'#ff9658')
-  if(t<1.45)egg(441,258)
-  if(t>1.36){
-   const u=smooth(step(1.36,1.78))
-   g.save();g.translate(465,281);g.scale(.62*u,.62*u)
-   g.beginPath();g.ellipse(0,0,32,40,.18,0,2*Math.PI)
-   g.fillStyle='#522e6b';g.fill();g.lineWidth=5;g.strokeStyle=navy;g.stroke()
-   g.fillStyle='#ff873f';g.fill(new Path2D('M-16 -19L0 -12L-3 0L-19 2L-23 -9Z M10 3L26 -5L25 13L10 20Z'))
-   g.restore()
-  }
-  burst(441,245,t-1,gold)
-  burst(797,72,t-2.57,'#ff7721',20,85)
-  for(let i=0;i<shown;i++){
-   const newborn=i===shown-1
-   if(newborn&&!hatched)continue
-   const bunch=n>=5?smooth(step(4.27,4.71)):0
-   const home=[mix(shown===1?314:95+i*76,228+(i-2)*27,bunch),mix(271-(i%2)*39,234+(i%2)*22,bunch)]
-   if(newborn&&t<1.62){
-    const u=step(1,1.62)
-    animal(u<.75?1:2,...arc(441,245,...home,u,77),105,true,-.25+u*.24);continue
-   }
-   const lane=shown-1-i
-   const begin=2.57+lane*.026,finish=3.25+lane*.036
-   const to=[759+i*7,110+lane*7],h=shown===1?83:[10,84,-5,75,-17][i]
-   if(t<begin||t>finish+.85){
-    animal(0,home[0],home[1]+3*Math.sin(t*4+i),95,false,.04*Math.sin(t*4+i),n<5?1:1-step(4.58,4.74));continue
-   }
-   if(t<finish){
-    const p=step(begin,finish)
-    trail(home,to,p,h,i%2?'#ff6926':gold)
-    animal(1,...arc(...home,...to,p,h),99,false,Math.atan2(to[1]-home[1]+4*h*(2*p-1),to[0]-home[0])*.56)
-   }else if(t<finish+.13)animal(2,...to,107)
-   else{
-    const u=step(finish+.13,finish+.85)
-    animal(u<.8?1:2,...arc(...to,...home,u,(i%2?68:-14)),97,true,-u*.5)
-   }
-  }
-  if(n>=5&&t>4.53){
-   const u=step(4.53,4.77),r=85*smooth(u)+7*Math.sin(u*Math.PI)
-   g.save();g.translate(228,229+2*Math.sin(4*t))
-   rect(-r,-r,2*r,2*r,r,navy,gold,4)
-   g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip()
-   g.drawImage(assets.nest,-r,-r,2*r,2*r)
-   g.restore()
-   burst(228,229,t-4.61,gold,16,119)
-  }
-  burst(775,101,t-3.25,'#ffbf3c',27,118)
-  if(hit){
-   label('−'+bite*n,808,183,43,gold)
-   label(n+' 口 × '+bite,807,222,20)
-  }
-  say(t<1?'余烬夹即将花掉 1 颗余烬，距离下一只破壳还差 1 颗。':t<2.57?'破壳！现在有 '+n+' 只火蜥蜴。孵化不会再扣一次余烬。':t<3.25?'灼烧结算 11 点伤害，'+(n===1?'火蜥蜴扑向敌人。':'整窝火蜥蜴一起扑向敌人。'):n+' 只各咬 '+bite+' 点，这一轮共追加 '+(bite*n)+' 点。'+(n>5?'画面合成一窝，伤害按 '+n+' 只结算。':'咬击不会再产生余烬。'))
- }
- function spider(){
-  const fired=t>=3.25,toxin=[2,3,4,6][+grade.value]*2
-  portrait(true,400)
-  tile('vial',280,223,'双腔毒瓶',quality[+grade.value]+'育蛛囊',1,lime)
-  tile('gun',672,227,'敌方卡牌',fired?'发动完成':'减速中',fired?0:step(.1,3.25),mint)
-  const home=[459,337],to=[651,220]
-  if(t<1.4)animal(1,...arc(280,207,540,350,step(.76,1.4),78),100,false,0,step(.76,.91))
-  else animal(0,540,350+2*Math.sin(3*t),94)
-  if(t<2.67)animal(0,459,337+2*Math.sin(4*t),100)
-  else if(!fired){
-   const u=step(2.67,3.25);trail(home,to,u,101,lime)
-   animal(1,...arc(...home,...to,u,101),112,false,u*.31)
-  }else if(t<3.72)animal(2,...to,115,false,0,1-step(3.47,3.72))
-  badge('待命 × '+(fired||t<.76?1:2),496,424,132,lime)
-  burst(...to,t-3.25,lime,21,98)
-  if(fired){
-   const p=step(3.25,3.65)
-   if(p<1){trail(to,[790,97],p,39,lime);rect(...arc(...to,790,97,p,39),13,13,6,lime)}
-   else{burst(790,97,t-3.65,lime);badge('剧毒 +'+toxin,639,119,128,lime)}
-  }
-  say(t<.76?'第一只小毒蛛在等敌人出手。':t<2.67?'第二只孵出。敌牌被减速，两只蜘蛛都在等它发动。':t<3.25?'敌牌即将发动，一只小毒蛛准备伏击。':'敌牌发动时仍被减速，'+quality[+grade.value]+'育蛛囊孵出的小毒蛛施加 '+toxin+' 层剧毒。另一只继续待命。')
- }
- function bee(){
-  portrait(true,400)
-  const flock=+grade.value,count=Math.max(0,flock-Number(t>=2.38)-Number(t>=3.84))
-  badge('待命 × '+(t<.65?0:count),495,421,135,gold)
-  tile('box',179,206,'备用弹仓',quality[flock]+'黄铜蜂卵',step(0,.65),gold)
-  for(let j=0;j<2;j++){
-   const delivered=j<flock&&t>=[2.38,3.84][j]
-   tile('gun',560+205*j,219,'发条手枪',delivered?'弹药 1 / 4':'弹匣已空',delivered?.25:0,delivered?gold:'#90b7c6')
-  }
-  for(let i=0;i<flock;i++){
-   const home=[439+i*92,350],to=[539+205*i,211],begin=[1.6,3.0,9][i],end=[2.38,3.84,10][i]
-   if(t<.65)continue
-   if(t<1.37){
-    const u=step(.65,.65+.55+i*.08)
-    animal(u<.8?1:0,...arc(178,192,...home,u,82+i*23),92,false,0,step(.65,.81))
-   }else if(t<begin)animal(Math.floor(t*13+i)%2,home[0],home[1]+6*Math.sin(t*6+i),96)
-   else if(t<end){
-    const u=smooth(step(begin,end))
-    trail(home,to,u,89,gold)
-    animal(1,...arc(...home,...to,u,89),102,false,-.3+u*.42)
-   }else{
-    const u=step(end,end+.58)
-    burst(...to,t-end,gold,12,80)
-    if(u<1)animal(2,to[0]+u*50,to[1]-76*u,98,false,-u*.28,1-u*u)
-   }
-  }
-  say(t<.65?'两把手枪都已打空，'+quality[flock]+'黄铜蜂卵即将孵化。':t<2.38?flock+' 只搬弹蜂各带 1 发弹药，第一只飞向最左侧的空匣。':flock===1?'唯一的搬弹蜂给左边装了 1 发，右边仍是空匣。':t<3.84?'左边有弹了，下一只改给右边送弹。':'两把枪各装入 1 发。'+(flock===3?'第 3 只留在头像旁，等下一把枪打空。':'两只搬弹蜂都已离场。'))
- }
- function paint(){
-  if(!modal.open||!loaded)return
-  g.setTransform(cv.width/900,0,0,cv.height/450,0,0)
-  g.drawImage(assets.table,0,0,900,450)
-  const shade=g.createLinearGradient(0,0,0,450)
-  shade.addColorStop(0,'#001420e8');shade.addColorStop(.4,'#06243570');shade.addColorStop(1,'#031524dc')
-  rect(0,0,900,450,0,shade)
-  portrait(false,400)
-  label(['火蜥蜴蛋','育蛛囊','黄铜蜂卵'][which],39,44,29,ivory,'left')
-  label(['破壳   /   群体追击','孵化   /   减速伏击','待命   /   空匣优先'][which],39,84,20,mint,'left')
-  ;[fire,spider,bee][which]()
-  scrub.value=Math.round(t*1000)
- }
- function setPlay(on){
-  cancelAnimationFrame(raf)
-  playing=on
-  pause.textContent=on?'暂停':t>=6?'再看':'播放'
-  last=performance.now()
-  if(on)raf=requestAnimationFrame(tick)
- }
- function tick(now){
-  if(!modal.open)return
-  t=Math.min(6,t+(now-last)*rate/1000);last=now;paint()
-  if(t<6)raf=requestAnimationFrame(tick);else setPlay(false)
- }
- function start(i,autoplay=true,q){
-  if(which!==i||!grade.options.length||q!=null){
-   grade.replaceChildren(...summons[i].grades.map(v=>new Option(quality[v],v)))
-   grade.value=q??[2,0,3][i]
-  }
-  which=i;t=0
-  tabs.forEach((b,j)=>set(b,j===i));el('nestSize').hidden=i!==0
-  paint();setPlay(autoplay&&loaded)
- }
- tabs.forEach((b,i)=>b.onclick=()=>start(i))
- amount.onchange=()=>start(0)
- grade.onchange=()=>start(which)
- pause.onclick=()=>{if(t>=6)t=0;setPlay(!playing)}
- el('demoClose').onclick=()=>modal.close()
- el('demoReplay').onclick=()=>start(which)
- el('demoSpeed').onclick=e=>{rate=rate===1?.5:1;e.currentTarget.textContent=rate+'×'}
- scrub.oninput=()=>{t=Number(scrub.value)/1000;setPlay(false);paint()}
- modal.onclose=()=>setPlay(false)
- modal.onclick=e=>{
-  if(e.target!==modal)return
-  const r=modal.getBoundingClientRect()
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
- }
- modal.onkeydown=e=>{if(e.key===' '&&e.target===modal){e.preventDefault();pause.click()}}
- return function open(i=0,q){
-  if(!modal.open)modal.showModal()
-  say('准备出战…')
-  start(i,false,q??[2,0,3][i])
-  preload().then(()=>{if(modal.open)start(which,!matchMedia('(prefers-reduced-motion: reduce)').matches)})
-   .catch(e=>say('未能载入战斗图像 '+e.message+'，请检查本地图鉴资源。'))
- }
-})()
-
-el('summonPreview').onclick=()=>companionDemo(visible[0]?.frame||0)
 const summonByCard=new Map()
 for(const c of summons){
  c.connections=cards.filter(x=>[c.source,'唤兽笛',...c.links].includes(x.name))
@@ -1723,7 +1459,6 @@ function refresh(keep=false){
  const count=visible.filter(c=>c.summon).length
  el('result').textContent=kind==='summons'?count+' 种衍生物':(visible.length-count)+' 张'+(count?' · '+count+' 种衍生物':'')
  el('summonFlute').hidden=kind!=='summons'||!count
- el('summonPreview').hidden=kind!=='summons'||!count
  grid.classList.toggle('summonGrid',kind==='summons')
  el('empty').hidden=!!visible.length
  el('clear').hidden=!g&&!term.length&&q==='base'
@@ -1913,10 +1648,12 @@ function inspect(c,grade=qOf(c)){
  el('illustration').classList.toggle('companion',!!c.summon)
  el('grades').setAttribute('aria-label',c.summon?'查看来源牌品质':'查看品质')
  el('edit').hidden=!!c.summon||!!c.referenceOnly
- el('summonActions').hidden=!c.summon
+ el('summonActions').hidden=!c.summon||c.frame!==0
  if(c.summon){
-  el('playCompanion').onclick=()=>companionDemo(c.frame,selection)
-  el('showOne').hidden=el('showNest').hidden=c.frame!==0
+  const mark=document.createElement('span')
+  mark.className='summonMark '+c.id
+  mark.setAttribute('aria-hidden','true')
+  el('title').prepend(mark)
   el('showOne').onclick=()=>nest(false)
   el('showNest').onclick=()=>nest(true)
  }
@@ -1989,22 +1726,16 @@ detail.onclose=()=>{if(!detail.open)el('illustration').replaceChildren()}
 detail.oncancel=e=>{if(history.length){e.preventDefault();el('back').click()}}
 root.addEventListener('keydown',e=>{
  if(embedded)e.stopPropagation()
- if(el('summonDemo').open)return
  if(detail.open&&!history.length&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();openAt(cursor+(e.key==='ArrowRight'?1:-1))
  }
 })
 function openSection(section){
- if(el('summonDemo').open)el('summonDemo').close()
  if(section.startsWith('summons/')){
   if(detail.open)detail.close()
   showKind('summons',true);reset()
-  const target=section.split('/')[1]
-  if(target==='play')companionDemo(0)
-  else{
-   const n=visible.findIndex(c=>c.id==='summon_'+target)
-   if(n>=0)openAt(n)
-  }
+  const n=visible.findIndex(c=>c.id==='summon_'+section.split('/')[1])
+  if(n>=0)openAt(n)
   return
  }
  if(section.split('/')[0]==='monsters'){showMonsters(section);return}
