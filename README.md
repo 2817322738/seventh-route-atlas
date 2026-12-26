@@ -2,11 +2,13 @@
 
 [浏览图鉴](https://2817322738.github.io/seventh-route-atlas/) · [内港怪物](https://2817322738.github.io/seventh-route-atlas/#monsters) · [制卡工坊](https://2817322738.github.io/seventh-route-atlas/workshop.html)
 
-本版收录 765 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。4 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
+本版收录 828 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。6 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
 
 [柴郡器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/artwork) · [工坊编辑柴郡](https://2817322738.github.io/seventh-route-atlas/workshop.html#stageArt) · [芙芙器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/artwork) · [芙芙本家常规池](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/regular) · [工坊编辑芙芙新增牌](https://2817322738.github.io/seventh-route-atlas/workshop.html#fufu/new) · [工坊按英雄编辑](https://2817322738.github.io/seventh-route-atlas/workshop.html#heroes)
 
 [昨日本家 82 张](https://2817322738.github.io/seventh-route-atlas/index.html#yesterday/regular)已加入，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#yesterday/new)。可在昨日的时间债说明中查看预支与还债时间线。
+
+[六英雄成长](https://2817322738.github.io/seventh-route-atlas/index.html#growth) · [专属工具](https://2817322738.github.io/seventh-route-atlas/index.html#growth/tools) · [隐藏能力](https://2817322738.github.io/seventh-route-atlas/index.html#growth/hidden) · [工坊查看](https://2817322738.github.io/seventh-route-atlas/workshop.html#growth)。含 24 件工具、30 项等级成长、12 项隐藏任务和 6 项起始能力。
 
 [新增 26 件进化与传说](https://2817322738.github.io/seventh-route-atlas/index.html#relics/paths) · [遗物进化](https://2817322738.github.io/seventh-route-atlas/index.html#relics/evolution) · [独立传说](https://2817322738.github.io/seventh-route-atlas/index.html#relics/standalone) · [工坊查看进化与传说](https://2817322738.github.io/seventh-route-atlas/workshop.html#relics/paths)。打开原件可查看解锁条件和互斥分支。独立传说从单独的奖励取得。
 
