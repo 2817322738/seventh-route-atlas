@@ -10,7 +10,7 @@
 
 在「全部英雄」选择角色，再点原料、组件等类型。原料可按标签、触发器可按占格数、组件可按安装位置细分。多格牌使用完整插画，卡面与导出共用四档比例。
 
-[八只衍生物原画与有声出击](https://2817322738.github.io/seventh-route-atlas/#summons)可在图鉴和工坊内预览、慢放与静音。
+[战斗机制与连锁回看](https://2817322738.github.io/seventh-route-atlas/index.html#chains) · [八只衍生物原画与有声出击](https://2817322738.github.io/seventh-route-atlas/#summons)可在图鉴和工坊内预览、慢放与静音。
 
 每名怪物有三套独立卡组。卡牌的试案和调平稿以图鉴内标注为准。
 
