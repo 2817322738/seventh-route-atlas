@@ -2,11 +2,13 @@
 
 [浏览图鉴](https://2817322738.github.io/seventh-route-atlas/) · [内港怪物](https://2817322738.github.io/seventh-route-atlas/#monsters) · [制卡工坊](https://2817322738.github.io/seventh-route-atlas/workshop.html)
 
-本版收录 828 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。6 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
+本版收录 900 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。6 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
 
 [柴郡器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/artwork) · [工坊编辑柴郡](https://2817322738.github.io/seventh-route-atlas/workshop.html#stageArt) · [芙芙器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/artwork) · [芙芙本家常规池](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/regular) · [工坊编辑芙芙新增牌](https://2817322738.github.io/seventh-route-atlas/workshop.html#fufu/new) · [工坊按英雄编辑](https://2817322738.github.io/seventh-route-atlas/workshop.html#heroes)
 
 [昨日本家 82 张](https://2817322738.github.io/seventh-route-atlas/index.html#yesterday/regular)已加入，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#yesterday/new)。可在昨日的时间债说明中查看预支与还债时间线。
+
+[白骨先生本家 82 张](https://2817322738.github.io/seventh-route-atlas/index.html#bones/regular) · [新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#bones/new) · [工坊试装](https://2817322738.github.io/seventh-route-atlas/workshop.html#bones/new) · [白骨侍从](https://2817322738.github.io/seventh-route-atlas/index.html#summons/butler)。可按八个流派查看搭配。
 
 [六英雄成长](https://2817322738.github.io/seventh-route-atlas/index.html#growth) · [专属工具](https://2817322738.github.io/seventh-route-atlas/index.html#growth/tools) · [隐藏能力](https://2817322738.github.io/seventh-route-atlas/index.html#growth/hidden) · [工坊查看](https://2817322738.github.io/seventh-route-atlas/workshop.html#growth)。含 24 件工具、30 项等级成长、12 项隐藏任务和 6 项起始能力。
 
@@ -16,7 +18,7 @@
 
 在「全部英雄」选择角色，再点原料、组件等类型。原料可按标签、触发器可按占格数、组件可按安装位置细分。多格牌使用完整插画，卡面与导出共用四档比例。
 
-[战斗机制与连锁回看](https://2817322738.github.io/seventh-route-atlas/index.html#chains) · [八只衍生物原画与有声出击](https://2817322738.github.io/seventh-route-atlas/#summons)可在图鉴和工坊内预览、慢放与静音。
+[战斗机制与连锁回看](https://2817322738.github.io/seventh-route-atlas/index.html#chains) · [十种衍生物与八段出击预览](https://2817322738.github.io/seventh-route-atlas/#summons)可在图鉴和工坊内预览、慢放与静音。
 
 每名怪物有三套独立卡组。卡牌的试案和调平稿以图鉴内标注为准。
 
