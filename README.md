@@ -2,11 +2,13 @@
 
 [浏览图鉴](https://2817322738.github.io/seventh-route-atlas/) · [内港怪物](https://2817322738.github.io/seventh-route-atlas/#monsters) · [制卡工坊](https://2817322738.github.io/seventh-route-atlas/workshop.html)
 
-本版收录 911 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。6 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
+本版收录 1033 张样牌和 36 名内港怪物。[六英雄原画](https://2817322738.github.io/seventh-route-atlas/index.html#heroes)共 330 张，含[铜铃新增 70 张](https://2817322738.github.io/seventh-route-atlas/index.html#tongling/new)、[芙芙新增 71 张](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/new)和[柴郡新增 72 张](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/new)。6 位英雄的能力说明单列。[柴郡常规池](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/regular)收录 82 张，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#cheshire/new)，魔术原料可对照普通使用和戏法加演。
 
 [柴郡器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#cheshire/artwork) · [工坊编辑柴郡](https://2817322738.github.io/seventh-route-atlas/workshop.html#stageArt) · [芙芙器物画册](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/artwork) · [芙芙本家常规池](https://2817322738.github.io/seventh-route-atlas/index.html#fufu/regular) · [工坊编辑芙芙新增牌](https://2817322738.github.io/seventh-route-atlas/workshop.html#fufu/new) · [工坊按英雄编辑](https://2817322738.github.io/seventh-route-atlas/workshop.html#heroes)
 
 [昨日本家 82 张](https://2817322738.github.io/seventh-route-atlas/index.html#yesterday/regular)已加入，含[新增 72 张](https://2817322738.github.io/seventh-route-atlas/workshop.html#yesterday/new)。可在昨日的时间债说明中查看预支与还债时间线。
+
+[六英雄与中立进化补牌](https://2817322738.github.io/seventh-route-atlas/index.html#evolution/added)含 56 条普通进化、56 条隐藏进化和 10 件独立传说。可在[制卡工坊](https://2817322738.github.io/seventh-route-atlas/workshop.html#evolution/added)试装。进化条件、获取方式和数值待实测。
 
 [中立试配 45 张](https://2817322738.github.io/seventh-route-atlas/index.html#neutral/regular) · [中立补牌 6 张](https://2817322738.github.io/seventh-route-atlas/index.html#neutral/new) · [试装](https://2817322738.github.io/seventh-route-atlas/workshop.html#neutral/new)。原常规 39 张与新增试案分开筛选。
 
