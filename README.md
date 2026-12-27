@@ -26,6 +26,6 @@
 
 [战斗机制与连锁回看](https://2817322738.github.io/seventh-route-atlas/index.html#chains) · [十种衍生物与八段出击预览](https://2817322738.github.io/seventh-route-atlas/#summons)可在图鉴和工坊内预览、慢放与静音。
 
-每名怪物有三套独立卡组。卡牌的试案和调平稿以图鉴内标注为准。
+[铁闸长](https://2817322738.github.io/seventh-route-atlas/index.html#monsters/wb01/1) · [无风舰队](https://2817322738.github.io/seventh-route-atlas/index.html#monsters/sx02/1) · [逆潮船长](https://2817322738.github.io/seventh-route-atlas/workshop.html#monsters/sb01/3)。每个战斗条目有三套独立卡组，生命按套显示。无风舰队两舰共用同一组别。卡牌的试案和调平稿以图鉴内标注为准。
 
 工坊的个人编辑保存在当前浏览器中。请使用导出功能备份自己的工程。
